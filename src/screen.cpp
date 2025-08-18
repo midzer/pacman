@@ -63,13 +63,25 @@ Screen::Screen():
                                   SDL_WINDOWPOS_UNDEFINED,
                            		  Constants::WINDOW_WIDTH,
                            		  Constants::WINDOW_HEIGHT,
-                           		  fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
-		screen_surface = SDL_GetWindowSurface(window);
-		computeClipRect();
+                           		  fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : SDL_WINDOW_ALLOW_HIGHDPI);
+
+		sdlRenderer = SDL_CreateRenderer(window, -1, 0);
+
+		screen_surface = SDL_CreateRGBSurface(0, Constants::WINDOW_WIDTH, Constants::WINDOW_HEIGHT, 32,
+                                        0x00FF0000,
+                                        0x0000FF00,
+                                        0x000000FF,
+                                        0xFF000000);
+
 		if(screen_surface == 0) {
 			std::cout << "Setting video mode failed: " << SDL_GetError() << std::endl;
 			sdlInitErrorOccured = true;
 		}
+
+		txScreenSurface = SDL_CreateTexture(sdlRenderer,
+                                            SDL_PIXELFORMAT_ARGB8888,
+                                            SDL_TEXTUREACCESS_STREAMING,
+                                            Constants::WINDOW_WIDTH, Constants::WINDOW_HEIGHT);
 	}
 	atexit(Screen::cleanUpInstance);
 }
@@ -80,7 +92,7 @@ Screen::~Screen() {
 }
 
 void Screen::AddUpdateRects(int x, int y, int w, int h) {
-	if (rect_num >= Constants::MAX_UPDATE_RECTS)
+	/*if (rect_num >= Constants::MAX_UPDATE_RECTS)
 		return;  // prevent index out of bounds problems
 	if (x < 0) {
 		w += x;
@@ -100,15 +112,15 @@ void Screen::AddUpdateRects(int x, int y, int w, int h) {
 	rects[rect_num].y = (short int) y*scalingFactor + clipRect.y;
 	rects[rect_num].w = (short int) w * scalingFactor;
 	rects[rect_num].h = (short int) h * scalingFactor;
-	rect_num++;
+	rect_num++;*/
 }
 
 void Screen::addTotalUpdateRect() {
-	rects[0].x = 0;
+	/*rects[0].x = 0;
 	rects[0].y = 0;
 	rects[0].w = screen_surface->w;  // no scalingFactor as screen_surface already is the total screen surface
 	rects[0].h = screen_surface->h;
-	rect_num = 1;  // all other update rects will be included in this one
+	rect_num = 1;*/  // all other update rects will be included in this one
 }
 
 void Screen::addUpdateClipRect() {
@@ -116,8 +128,12 @@ void Screen::addUpdateClipRect() {
 }
 
 void Screen::Refresh() {
-	SDL_UpdateWindowSurfaceRects(window, rects, rect_num);
-	rect_num = 0;
+	//SDL_UpdateWindowSurfaceRects(window, rects, rect_num);
+	SDL_UpdateTexture(txScreenSurface, NULL, screen_surface->pixels, screen_surface->pitch);
+	SDL_RenderClear(sdlRenderer);
+	SDL_RenderCopy(sdlRenderer, txScreenSurface, NULL, NULL);
+	SDL_RenderPresent(sdlRenderer);
+	//rect_num = 0;
 }
 
 void Screen::draw_dynamic_content(SDL_Surface *surface, int x, int y) {
@@ -155,14 +171,15 @@ void Screen::setFullscreen(bool fs) {
 	if (fs == fullscreen) {
 		return;  // the desired mode already has been activated, so do nothing
 	}
-	SDL_SetWindowSize(window, Constants::WINDOW_WIDTH, Constants::WINDOW_HEIGHT);
-	SDL_SetWindowPosition(window, 0, 0);
+	//SDL_SetWindowSize(window, Constants::WINDOW_WIDTH, Constants::WINDOW_HEIGHT);
+	//SDL_SetWindowPosition(window, 0, 0);
 	if (fs) {
 		SDL_SetWindowFullscreen(window, SDL_WINDOW_FULLSCREEN_DESKTOP);
 	} else {
 		SDL_SetWindowFullscreen(window, 0);
 	}
-	SDL_SetWindowSize(window, Constants::WINDOW_WIDTH, Constants::WINDOW_HEIGHT);
+	fullscreen = fs;
+	/*SDL_SetWindowSize(window, Constants::WINDOW_WIDTH, Constants::WINDOW_HEIGHT);
 	SDL_SetWindowPosition(window, 0, 0);
 	SDL_Surface* newScreen = SDL_GetWindowSurface(window);
 	if(newScreen) {
@@ -177,7 +194,7 @@ void Screen::setFullscreen(bool fs) {
 		} else {
 			std::cout << "Switching from fullscreen mode failed: " << SDL_GetError() << std::endl;
 		}
-	}
+	}*/
 }
 
 SDL_Surface *Screen::loadImage(const char *filename, int transparentColor) {
@@ -238,7 +255,7 @@ void Screen::clear() {
 }
 
 void Screen::clearOutsideClipRect() {
-	SDL_Rect rect;
+	/*SDL_Rect rect;
 	if (clipRect.x > 0) {
 		rect.x = 0;
 		rect.y = 0;
@@ -266,7 +283,7 @@ void Screen::clearOutsideClipRect() {
 		rect.w = clipRect.w*scalingFactor;
 		rect.h = screen_surface->h - rect.y;
 		SDL_FillRect(screen_surface, &rect, SDL_MapRGB(screen_surface->format, 0, 0, 0));
-	}
+	}*/
 }
 
 void Screen::fillRect(SDL_Rect *rect, Uint8 r, Uint8 g, Uint8 b) {

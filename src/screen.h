@@ -88,6 +88,7 @@ class Screen {
 		Screen();
 		~Screen();
 		SDL_Window *window;
+		SDL_Renderer *sdlRenderer;
 		SDL_Rect rects[Constants::MAX_UPDATE_RECTS], clipRect;
 		int rect_num;
 		SDL_Surface *screen_surface;
