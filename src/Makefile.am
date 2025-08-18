@@ -81,6 +81,8 @@ pacman_LDFLAGS = -I/usr/include/SDL2 -D_REENTRANT #$(SDL2_CFLAGS)
 pacman_LDADD =  \
 	$(SDL2_LIBS) \
 	-lSDL2_mixer \
+	-lSDL2_image \
+	-lSDL2_ttf \
 	-L/usr/lib64 -lSDL2
 
 
